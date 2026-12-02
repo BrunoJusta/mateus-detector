@@ -13,22 +13,32 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow:hidden}
 #stage{position:fixed;inset:0;background:#000}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .top{position:absolute;left:0;right:0;top:0;padding:max(env(safe-area-inset-top),12px) 14px 14px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000c,#0000)}
 .top h1{font-size:17px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{font-size:13px;padding:4px 10px;border-radius:99px;background:#ffffff1c;color:var(--mut);white-space:nowrap}
-.pill.on{background:#2fbf7133;color:#8ff0b8}.pill.busy{background:#f2b86b33;color:#ffd79a}.pill.err{background:#f26b6b33;color:var(--rose2)}
-.bot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px max(env(safe-area-inset-bottom),12px);display:grid;gap:10px}
+.pill.on{background:#2fbf7133;color:#8ff0b8}.pill.busy{background:#f2b86b33;color:#ffd79a}
+.bot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px max(env(safe-area-inset-bottom),12px);display:grid;gap:10px;background:linear-gradient(#0000,#000a 40%)}
 .card{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:12px 14px;max-width:680px;width:100%;margin:0 auto}
-.kpis{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
+.kpis{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center}
 .big{font-size:38px;font-weight:600;line-height:1;color:var(--rose);font-variant-numeric:tabular-nums;grid-row:span 2}
 .kpis b{font-weight:600}.kpis small{color:var(--mut);font-size:13px}
-.share{height:8px;border-radius:9px;background:var(--oth);opacity:.9;overflow:hidden;margin-top:10px;display:flex}
+.share{height:8px;border-radius:9px;background:var(--oth);overflow:hidden;margin-top:10px;display:flex}
 .share i{background:var(--rose);height:100%;transition:width .3s}
-.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:680px;margin:0 auto;width:100%}
-button{font:500 15px Jost,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:#1d1818e6;color:var(--ink);cursor:pointer}
+.strip{display:flex;gap:8px;overflow-x:auto;max-width:680px;width:100%;margin:0 auto;padding-bottom:2px;scrollbar-width:none}
+.strip:empty{display:none}
+.th{position:relative;flex:none;width:58px;height:58px;border-radius:12px;overflow:hidden;border:2px solid var(--line);padding:0;background:#222}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th span{position:absolute;left:0;right:0;bottom:0;font-size:11px;background:#000b;color:#fff;text-align:center;line-height:18px}
+.th.busy{border-color:#ffd79a}.th.done{border-color:#8ff0b8}.th.error{border-color:var(--rose)}
+.ctrl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;max-width:680px;width:100%;margin:0 auto}
+.ctrl>:first-child{justify-self:start}.ctrl>:last-child{justify-self:end}
+.shutter{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:var(--rose);padding:0;box-shadow:0 0 0 4px #0006}
+.shutter:active{transform:scale(.94)}
+button,label.btn{font:500 15px Jost,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:#1d1818e6;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button.pri{background:var(--rose);border-color:var(--rose);color:#1a0b0b}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+button:focus-visible,label.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 .sheet{position:absolute;inset:0;overflow-y:auto;background:radial-gradient(circle at 50% 0%,#3a1a1a,#0b0a0a 60%);padding:max(env(safe-area-inset-top),20px) 18px max(env(safe-area-inset-bottom),24px)}
 .sheet .inner{max-width:680px;margin:0 auto;display:grid;gap:16px}
 .sheet h2{font-size:32px;line-height:1.05;margin:8px 0 0;font-weight:600;text-wrap:balance}
@@ -38,7 +48,8 @@ input,select,textarea{font:16px Jost,system-ui,sans-serif;color:var(--ink);backg
 textarea{min-height:120px;resize:vertical}
 .note{font-size:13px;color:var(--mut)}
 .err{color:var(--rose2);font-size:14px}
-.hdr{display:flex;align-items:center;gap:10px}.hdr h2{flex:1}
+.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hdr h2{flex:1}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .tile{background:#ffffff0d;border:1px solid var(--line);border-radius:14px;padding:12px}
 .tile small{display:block;color:var(--mut);font-size:13px}.tile b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -49,7 +60,7 @@ textarea{min-height:120px;resize:vertical}
 .bar .t{height:10px;border-radius:9px;background:#ffffff10;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--oth);border-radius:9px}
 .bar.s .t i{background:var(--rose)}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;color:var(--mut);font-weight:500;padding:6px 6px;border-bottom:1px solid var(--line)}
+th{text-align:left;color:var(--mut);font-weight:500;padding:6px;border-bottom:1px solid var(--line)}
 td{padding:8px 6px;border-bottom:1px solid #ffffff12;vertical-align:middle}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td input{width:5.5em;padding:6px 8px;text-align:right}
@@ -57,6 +68,13 @@ td input{width:5.5em;padding:6px 8px;text-align:right}
 .tag.s{background:var(--rose);border-color:var(--rose);color:#1a0b0b}
 .x{min-height:30px;padding:0 10px;font-size:13px}
 h3{margin:4px 0 0;font-size:18px;font-weight:600}
+.pv{position:relative;border-radius:14px;overflow:hidden;background:#000}
+.pv img{display:block;width:100%;height:auto}
+.box{position:absolute;border:2.5px solid var(--oth);border-radius:8px}
+.box.s{border:3.5px solid var(--rose)}
+.box b{position:absolute;left:-2px;top:-22px;font-size:12px;font-weight:600;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis;padding:1px 7px;border-radius:8px;background:var(--oth);color:#140b0b}
+.box.s b{background:var(--rose)}
+.box.low b{top:auto;bottom:-22px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid #ffffff12}.stack td{border:0;padding:0}.stack td.n{text-align:left}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -65,35 +83,34 @@ h3{margin:4px 0 0;font-size:18px;font-weight:600}
 <body>
 <div id="stage">
   <video id="vid" playsinline muted autoplay></video>
-  <canvas id="ov"></canvas>
+  <div id="flash"></div>
 
   <div class="top">
     <h1>Auditoria de Prateleira</h1>
-    <span class="pill" id="stAi">IA parada</span>
-    <span class="pill" id="stN">0 análises</span>
+    <span class="pill" id="stAi">0 fotos</span>
   </div>
 
   <div class="bot" id="hud" hidden>
     <div class="card">
       <div class="kpis">
         <div class="big" id="kShare">0%</div>
-        <div><b>Presença Sogrape</b> <small>nas frentes visíveis</small></div>
-        <small id="kSub">Aponta a câmara à prateleira e carrega em Varrer</small>
+        <div><b>Presença Sogrape</b> <small>nas frentes</small></div>
+        <small id="kSub">Fotografa a prateleira por secções, sem sobrepor</small>
       </div>
       <div class="share"><i id="kBar" style="width:0"></i></div>
     </div>
-    <div class="row">
-      <button class="pri" id="bScan" type="button">Varrer</button>
+    <div class="strip" id="strip"></div>
+    <div class="ctrl">
+      <label class="btn">Galeria<input type="file" accept="image/*" multiple id="fGal"></label>
+      <button class="shutter" id="bShot" type="button" aria-label="Tirar foto"></button>
       <button id="bRep" type="button">Relatório</button>
-      <button id="bSet" type="button">Definições</button>
     </div>
   </div>
 
-  <!-- Configuração -->
   <section class="sheet" id="setup">
     <div class="inner">
-      <h2>Mede a presença da Sogrape na prateleira, em direto</h2>
-      <p>Percorre a prateleira com a câmara. A app marca as garrafas em tempo real e, a cada poucos segundos, o Gemini lê marcas e preços. No fim tens a quota de frentes, os preços e a lista de referências.</p>
+      <h2>Mede a presença da Sogrape na prateleira</h2>
+      <p>Tira várias fotos à prateleira, uma por secção. O Gemini identifica cada referência, lê os preços e conta as frentes. No fim tens a quota Sogrape, os preços e a lista completa.</p>
       <label>Chave da API Gemini (Google AI Studio)
         <input id="iKey" type="password" autocomplete="off" placeholder="AIza…">
       </label>
@@ -103,9 +120,6 @@ h3{margin:4px 0 0;font-size:18px;font-weight:600}
           <option value="gemini-3.8-flash">Gemini 3.8 Flash (mais preciso)</option>
           <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (mais rápido e barato)</option>
         </select>
-      </label>
-      <label>Intervalo entre análises
-        <select id="iInt"><option value="1500">1,5 s</option><option value="2500" selected>2,5 s</option><option value="4000">4 s</option><option value="6000">6 s</option></select>
       </label>
       <label>Loja (opcional)
         <input id="iStore" placeholder="Ex.: Continente Gaia">
@@ -119,7 +133,18 @@ h3{margin:4px 0 0;font-size:18px;font-weight:600}
     </div>
   </section>
 
-  <!-- Relatório -->
+  <section class="sheet" id="photo" hidden>
+    <div class="inner">
+      <div class="hdr"><h2 id="pTitle">Foto</h2><button id="bBack" type="button">Voltar</button></div>
+      <div class="pv" id="pv"></div>
+      <p class="note" id="pInfo"></p>
+      <div class="acts">
+        <button id="bRedo" type="button">Analisar de novo</button>
+        <button id="bDelPh" type="button">Apagar foto</button>
+      </div>
+    </div>
+  </section>
+
   <section class="sheet" id="report" hidden>
     <div class="inner">
       <div class="hdr"><h2>Relatório</h2><button id="bClose" type="button">Voltar à câmara</button></div>
@@ -130,9 +155,10 @@ h3{margin:4px 0 0;font-size:18px;font-weight:600}
       <h3>Referências</h3>
       <p class="note">Corrige o que a IA leu mal: toca em Sogrape para trocar, edita preço e frentes, ou remove.</p>
       <table class="stack"><thead><tr><th>Produto</th><th>Preço</th><th>Frentes</th><th>Sogrape</th><th></th></tr></thead><tbody id="rRows"></tbody></table>
-      <div class="row">
+      <div class="acts">
         <button class="pri" id="bShare" type="button">Partilhar relatório</button>
         <button id="bCopy" type="button">Copiar texto</button>
+        <button id="bSet" type="button">Definições</button>
         <button id="bClear" type="button">Nova auditoria</button>
       </div>
       <p class="note" id="rMsg"></p>
@@ -143,206 +169,199 @@ h3{margin:4px 0 0;font-size:18px;font-weight:600}
 <script>
 {
 const $ = id => document.getElementById(id);
-const vid = $('vid'), ov = $('ov'), ctx = ov.getContext('2d');
+const vid = $('vid');
 const DEF_BRANDS = ["Mateus","Casa Ferreirinha","Barca Velha","Reserva Especial","Esteva","Papa Figos","Vinha Grande","Callabriga","Quinta da Leda","Porto Ferreira","Ferreira","Sandeman","Offley","Legado","Quinta dos Carvalhais","Duque de Viseu","Herdade do Peso","Quinta de Azevedo","Gazela","Grão Vasco","Vila Regia","Silk & Spice","Morgadio da Torre","LAN","Viña Mayor","Santiago Ruiz","Finca Flichman","Los Boldos","Framingham"];
 const store = {get(k,d){try{const v=localStorage.getItem('aud_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('aud_'+k,v)}catch(e){}}};
 $('iKey').value = store.get('key','');
 $('iModel').value = store.get('model','gemini-3.8-flash');
-$('iInt').value = store.get('int','2500');
 $('iStore').value = store.get('store','');
 $('iBrands').value = store.get('brands',DEF_BRANDS.join('\n'));
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9&]+/g,' ').trim();
 const eur = v => v==null||isNaN(v) ? 'sem preço' : v.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
-const brands = () => $('iBrands').value.split('\n').map(s=>s.trim()).filter(Boolean);
-function isSog(brand, product){const t=' '+norm(brand+' '+product)+' ';return brands().some(b=>{const n=norm(b);return n.length>2&&t.includes(' '+n+' ')})}
-
-/* ---------- estado da auditoria ---------- */
-let refs = new Map();      // chave -> {brand, product, type, price, old, facings, sog, override, seen, prices:{}}
-let lastBoxes = [], lastAt = 0, frameW = 0, frameH = 0, nCalls = 0;
-
-function merge(items){
-  for(const it of items){
-    const brand = (it.brand||'Desconhecida').trim(), product = (it.product||'').trim();
-    const key = norm(brand)+'|'+norm(product);
-    let r = refs.get(key);
-    if(!r){r={key,brand,product,type:it.type||'',price:null,old:null,facings:0,sog:false,override:null,seen:0,prices:{}};refs.set(key,r)}
-    r.seen++;
-    const f = Math.max(1, parseInt(it.facings)||1); if(f>r.facings) r.facings=f;
-    const p = toNum(it.price); if(p!=null && p>0 && p<5000){const k=p.toFixed(2);r.prices[k]=(r.prices[k]||0)+1;r.price=+Object.entries(r.prices).sort((a,b)=>b[1]-a[1])[0][0]}
-    const o = toNum(it.old_price); if(o!=null) r.old=o;
-    if(!r.type && it.type) r.type=it.type;
-    r.sog = isSog(brand,product) || it.sogrape===true;
-  }
-}
 const toNum = v => {if(v==null||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/[^\d,.-]/g,'').replace(',','.'));return isFinite(n)?n:null};
-const isS = r => r.override!=null ? r.override : r.sog;
+const brands = () => $('iBrands').value.split('\n').map(s=>s.trim()).filter(Boolean);
+const isSogName = (b,p) => {const t=' '+norm(b+' '+p)+' ';return brands().some(x=>{const n=norm(x);return n.length>2&&t.includes(' '+n+' ')})};
+const keyOf = it => norm(it.brand||'Desconhecida')+'|'+norm(it.product||'');
 
+let photos = [], edits = {}, seq = 0;
+
+/* cada foto é uma secção diferente da prateleira: as frentes somam */
+function aggregate(){
+  const m = new Map();
+  for(const ph of photos){ if(ph.status!=='done') continue;
+    for(const it of ph.items){
+      const k=keyOf(it); let r=m.get(k);
+      if(!r){r={key:k,brand:(it.brand||'Desconhecida').trim(),product:(it.product||'').trim(),type:it.type||'',facings:0,prices:{},old:null,sog:false};m.set(k,r)}
+      r.facings += Math.max(1,parseInt(it.facings)||1);
+      const p=toNum(it.price); if(p!=null&&p>0&&p<5000){const s=p.toFixed(2);r.prices[s]=(r.prices[s]||0)+1}
+      const o=toNum(it.old_price); if(o!=null) r.old=o;
+      r.sog = r.sog || isSogName(r.brand,r.product) || it.sogrape===true;
+    }}
+  const out=[];
+  for(const r of m.values()){
+    const e=edits[r.key]||{}; if(e.del) continue;
+    const pe=Object.entries(r.prices).sort((a,b)=>b[1]-a[1]);
+    r.price = e.price!==undefined ? e.price : (pe.length?+pe[0][0]:null);
+    if(e.facings!==undefined) r.facings=e.facings;
+    if(e.sog!==undefined) r.sog=e.sog;
+    out.push(r);
+  }
+  return out.sort((a,b)=>(b.sog-a.sog)||b.facings-a.facings);
+}
 function stats(){
-  const all=[...refs.values()];
-  const F=all.reduce((a,r)=>a+r.facings,0), S=all.filter(isS), Fs=S.reduce((a,r)=>a+r.facings,0);
-  const avg = arr => {const p=arr.map(r=>r.price).filter(v=>v!=null);return p.length?p.reduce((a,b)=>a+b,0)/p.length:null};
-  const ps=avg(S), po=avg(all.filter(r=>!isS(r)));
-  return {all,F,Fs,share:F?Fs/F:0,nS:S.length,ps,po,idx:ps&&po?ps/po*100:null,noPrice:all.filter(r=>r.price==null).length};
+  const all=aggregate(), S=all.filter(r=>r.sog);
+  const F=all.reduce((a,r)=>a+r.facings,0), Fs=S.reduce((a,r)=>a+r.facings,0);
+  const avg=arr=>{const p=arr.map(r=>r.price).filter(v=>v!=null);return p.length?p.reduce((a,b)=>a+b,0)/p.length:null};
+  const ps=avg(S), po=avg(all.filter(r=>!r.sog));
+  return {all,F,Fs,share:F?Fs/F:0,nS:S.length,ps,po,idx:ps&&po?ps/po*100:null,noPrice:all.filter(r=>r.price==null).length,
+    nDone:photos.filter(p=>p.status==='done').length};
 }
 function updateHud(){
   const s=stats();
   $('kShare').textContent=Math.round(s.share*100)+'%';
   $('kBar').style.width=(s.share*100)+'%';
-  $('kSub').textContent = s.F ? `${s.Fs} de ${s.F} frentes · ${s.nS} de ${s.all.length} referências Sogrape` : 'Aponta a câmara à prateleira e carrega em Varrer';
+  $('kSub').textContent = s.F ? `${s.Fs} de ${s.F} frentes · ${s.nS} de ${s.all.length} referências Sogrape` : 'Fotografa a prateleira por secções, sem sobrepor';
+  const busy=photos.filter(p=>p.status==='busy'||p.status==='queued').length;
+  $('stAi').className='pill '+(busy?'busy':photos.length?'on':'');
+  $('stAi').textContent = busy ? `A analisar ${busy}…` : photos.length+(photos.length===1?' foto':' fotos');
+  $('strip').innerHTML = photos.map((p,i)=>`<button type="button" class="th ${p.status}" data-id="${p.id}" aria-label="Foto ${i+1}"><img src="${p.url}" alt=""><span>${p.status==='done'?p.items.length+' ref.':p.status==='error'?'erro':'…'}</span></button>`).join('');
 }
 
-/* ---------- câmara ---------- */
+/* ---------- câmara e captura ---------- */
 let stream=null;
-async function startCam(){
+async function start(){
   $('setErr').textContent='';
   const key=$('iKey').value.trim();
   if(!key){$('setErr').textContent='Cola a chave da API Gemini para continuar.';return}
-  store.set('key',key);store.set('model',$('iModel').value);store.set('int',$('iInt').value);store.set('store',$('iStore').value);store.set('brands',$('iBrands').value);
+  store.set('key',key);store.set('model',$('iModel').value);store.set('store',$('iStore').value);store.set('brands',$('iBrands').value);
+  $('setup').hidden=true;$('hud').hidden=false;updateHud();
   try{
-    if(!stream) stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    if(!stream) stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false});
     vid.srcObject=stream;await vid.play();
-    $('setup').hidden=true;$('hud').hidden=false;
-  }catch(e){$('setErr').textContent='Não consegui abrir a câmara. Confirma que deste autorização ao browser e que a página está em HTTPS.'}
+  }catch(e){$('kSub').textContent='Sem acesso à câmara. Usa a Galeria ou autoriza a câmara no browser.'}
 }
-$('bStart').onclick=startCam;
-$('bSet').onclick=()=>{scanning&&toggleScan();$('setup').hidden=false;$('hud').hidden=true;$('bStart').textContent='Guardar e voltar'};
+$('bStart').onclick=start;
+$('bSet').onclick=()=>{$('report').hidden=true;$('setup').hidden=false;$('bStart').textContent='Guardar e voltar'};
 
-/* ---------- deteção local de garrafas (tempo real) ---------- */
-let coco=null, liveBoxes=[], cocoBusy=false;
-function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
-(async()=>{try{
-  await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
-  await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
-  coco=await cocoSsd.load({base:'lite_mobilenet_v2'});
-}catch(e){}})();
+function toJpeg(src,sw,sh){
+  const sc=Math.min(1,2048/Math.max(sw,sh)), c=document.createElement('canvas');
+  c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  const url=c.toDataURL('image/jpeg',.86);
+  return {url,b64:url.split(',')[1],w:c.width,h:c.height};
+}
+function addPhoto(img){photos.push({id:++seq,...img,status:'queued',items:[],err:''});updateHud();pump();
+  requestAnimationFrame(()=>{const s=$('strip');s.scrollLeft=s.scrollWidth})}
+$('bShot').onclick=()=>{
+  if(!vid.videoWidth){$('kSub').textContent='A câmara ainda não está pronta.';return}
+  addPhoto(toJpeg(vid,vid.videoWidth,vid.videoHeight));
+  const f=$('flash');f.style.transition='none';f.style.opacity=.8;requestAnimationFrame(()=>{f.style.transition='';f.style.opacity=0});
+  if(navigator.vibrate) navigator.vibrate(30);
+};
+$('fGal').onchange=async e=>{
+  for(const file of e.target.files){
+    try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});addPhoto(toJpeg(bmp,bmp.width,bmp.height));bmp.close&&bmp.close()}catch(err){}
+  }
+  e.target.value='';
+};
 
-/* ---------- análise Gemini ---------- */
-let scanning=false, aiBusy=false, timer=null, backoff=1;
-const grab=document.createElement('canvas');
-function prompt(){return `Estás a auditar uma prateleira de vinhos numa loja em Portugal. Analisa a imagem e devolve uma entrada por cada referência de vinho distinta visível (mesmo rótulo e mesmo produto).
+/* ---------- análise Gemini (fila, 2 em paralelo) ---------- */
+let running=0;
+function prompt(){return `Estás a auditar uma prateleira de vinhos numa loja em Portugal. Analisa a fotografia com atenção e devolve uma entrada por cada referência de vinho distinta visível (mesmo rótulo e mesmo produto).
 Regras:
 - brand: marca como aparece no rótulo. Se não for legível, "Desconhecida". Não inventes.
-- product: nome do vinho ou gama (ex.: "Rosé", "Reserva Tinto", "Tawny"). Vazio se não for legível.
+- product: nome do vinho ou gama (ex.: "Rosé", "Reserva Tinto", "Tawny 10 Anos"). Vazio se não for legível.
 - type: tinto, branco, rosé, verde, porto, espumante ou outro.
 - facings: número de garrafas dessa referência lado a lado na fila da frente.
-- price: preço final em euros na etiqueta da prateleira associada a essa referência (normalmente logo abaixo). Em promoção, price é o preço promocional e old_price o anterior. null se não conseguires ler com segurança.
+- price: preço final em euros na etiqueta da prateleira associada a essa referência (normalmente logo abaixo do produto). Em promoção, price é o preço promocional e old_price o anterior. null se não conseguires ler com segurança. Não confundas com o preço por litro.
 - box_2d: [ymin, xmin, ymax, xmax] normalizados 0 a 1000, a abranger todas as frentes dessa referência.
 - sogrape: true se a marca pertencer a este portefólio Sogrape: ${brands().join(', ')}.
 - confidence: 0 a 1.
 Responde só com JSON no formato {"items":[{"brand":"","product":"","type":"","facings":1,"price":null,"old_price":null,"box_2d":[0,0,0,0],"sogrape":false,"confidence":0}]}. Se não houver vinhos, {"items":[]}.`}
-
-async function callGemini(b64, withThinking){
+async function callGemini(b64){
   const model=store.get('model','gemini-3.8-flash'), key=store.get('key','');
-  const gen={responseMimeType:'application/json',temperature:0.1};
-  if(withThinking) gen.thinkingConfig={thinkingLevel:'minimal'};
   const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt()},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:gen})});
-  if(res.status===400&&withThinking) return callGemini(b64,false);
-  if(!res.ok){const t=await res.text().catch(()=>'');const e=new Error(t.slice(0,300));e.status=res.status;throw e}
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt()},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1}})});
+  if(!res.ok){const e=new Error('http');e.status=res.status;throw e}
   const j=await res.json();
-  const parts=j?.candidates?.[0]?.content?.parts||[];
-  const txt=parts.filter(p=>!p.thought&&p.text).map(p=>p.text).join('');
+  const txt=(j?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought&&p.text).map(p=>p.text).join('');
   const a=txt.indexOf('{'), b=txt.lastIndexOf('}');
-  return a<0?{items:[]}:JSON.parse(txt.slice(a,b+1));
+  const out = a<0?{items:[]}:JSON.parse(txt.slice(a,b+1));
+  return Array.isArray(out.items)?out.items:[];
 }
-let thinkingOk=true;
-async function analyse(){
-  if(!scanning||aiBusy||!vid.videoWidth) return;
-  aiBusy=true; setAi('busy','A ler a prateleira…');
-  const sw=vid.videoWidth, sh=vid.videoHeight, sc=Math.min(1,1280/Math.max(sw,sh));
-  grab.width=Math.round(sw*sc);grab.height=Math.round(sh*sc);
-  grab.getContext('2d').drawImage(vid,0,0,grab.width,grab.height);
-  const b64=grab.toDataURL('image/jpeg',.82).split(',')[1];
-  try{
-    const out=await callGemini(b64,thinkingOk);
-    const items=Array.isArray(out.items)?out.items:[];
-    merge(items); nCalls++; backoff=1;
-    lastBoxes=items.filter(it=>Array.isArray(it.box_2d)&&it.box_2d.length===4).map(it=>{
-      const [y0,x0,y1,x1]=it.box_2d.map(Number);
-      return {x:x0/1000*sw,y:y0/1000*sh,w:(x1-x0)/1000*sw,h:(y1-y0)/1000*sh,label:labelOf(it),sog:isSog(it.brand,it.product)||it.sogrape===true}});
-    lastAt=performance.now(); frameW=sw; frameH=sh;
-    $('stN').textContent=nCalls+(nCalls===1?' análise':' análises');
-    setAi('on', items.length? items.length+' referências na vista':'Sem vinhos na vista');
-    updateHud();
-  }catch(e){
-    if(e.status===400||e.status===403){setAi('err','Chave ou modelo inválido');scanning&&toggleScan();alertSetup(e)}
-    else if(e.status===429){backoff=Math.min(8,backoff*2);setAi('err','Limite da API, a abrandar')}
-    else setAi('err','Erro na análise, a tentar de novo');
+function pump(){
+  while(running<2){
+    const ph=photos.find(p=>p.status==='queued'); if(!ph) return;
+    ph.status='busy'; running++; updateHud();
+    (async()=>{
+      try{ph.items=await callGemini(ph.b64);ph.status='done';ph.err=''}
+      catch(e){ph.status='error';
+        ph.err = e.status===400||e.status===403 ? 'O Gemini recusou: verifica a chave e o modelo nas Definições.' : e.status===429 ? 'Limite da API atingido. Espera um pouco e analisa de novo.' : 'A análise falhou. Tenta analisar de novo.'}
+      running--; updateHud(); if(!$('report').hidden) renderReport(); if(cur===ph.id) openPhoto(ph.id); pump();
+    })();
   }
-  aiBusy=false;
-  if(scanning) timer=setTimeout(analyse,(+store.get('int','2500'))*backoff);
 }
-function alertSetup(e){$('setup').hidden=false;$('hud').hidden=true;$('bStart').textContent='Guardar e voltar';$('setErr').textContent='O Gemini recusou o pedido ('+e.status+'). Verifica a chave e o modelo.'}
-const labelOf = it => { const p=toNum(it.price); return (it.brand||'?')+(it.product?' '+it.product:'')+' · '+(p!=null?eur(p):'s/ preço')+(it.facings>1?' · '+it.facings+'x':'')};
-function setAi(c,t){$('stAi').className='pill '+c;$('stAi').textContent=t}
-function toggleScan(){
-  scanning=!scanning;$('bScan').textContent=scanning?'Pausar':'Varrer';$('bScan').classList.toggle('pri',!scanning);
-  clearTimeout(timer); if(scanning) analyse(); else setAi('','IA parada');
-}
-$('bScan').onclick=toggleScan;
 
-/* ---------- desenho ---------- */
-function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
-function map(b,sw,sh){const cw=ov.clientWidth,ch=ov.clientHeight,s=Math.max(cw/sw,ch/sh),ox=(cw-sw*s)/2,oy=(ch-sh*s)/2;return [ox+b.x*s,oy+b.y*s,b.w*s,b.h*s]}
-function tag(x,y,t,bg,fg){ctx.font='600 13px Jost,system-ui';const w=Math.min(ctx.measureText(t).width+14,ov.clientWidth-x-4);const ty=y>24?y-24:y+3;rr(x,ty,w,21,10);ctx.fillStyle=bg;ctx.fill();ctx.save();ctx.beginPath();ctx.rect(x,ty,w-6,21);ctx.clip();ctx.fillStyle=fg;ctx.fillText(t,x+7,ty+15);ctx.restore()}
-function loop(){
-  requestAnimationFrame(loop);
-  const dpr=devicePixelRatio||1;if(ov.width!==ov.clientWidth*dpr||ov.height!==ov.clientHeight*dpr){ov.width=ov.clientWidth*dpr;ov.height=ov.clientHeight*dpr}
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,ov.clientWidth,ov.clientHeight);
-  const sw=vid.videoWidth, sh=vid.videoHeight; if(!sw||$('hud').hidden) return;
-  if(coco&&!cocoBusy){cocoBusy=true;coco.detect(vid,40,.35).then(r=>{liveBoxes=r.filter(o=>o.class==='bottle'||o.class==='wine glass');cocoBusy=false}).catch(()=>cocoBusy=false)}
-  ctx.lineWidth=1.5;ctx.strokeStyle='#ffffff99';
-  for(const o of liveBoxes){const [x,y,w,h]=map({x:o.bbox[0],y:o.bbox[1],w:o.bbox[2],h:o.bbox[3]},sw,sh);rr(x,y,w,h,8);ctx.stroke()}
-  const age=(performance.now()-lastAt)/1000, a=Math.max(0,1-Math.max(0,age-1.5)/3);
-  if(a>0){ctx.globalAlpha=a;
-    for(const b of lastBoxes){const [x,y,w,h]=map(b,frameW,frameH);const c=b.sog?'#f26b6b':'#8fb8ff';
-      rr(x,y,w,h,10);ctx.lineWidth=b.sog?4:2.5;ctx.strokeStyle=c;ctx.stroke();tag(x,y,b.label,c,'#140b0b')}
-    ctx.globalAlpha=1}
+/* ---------- ver uma foto ---------- */
+let cur=null;
+function openPhoto(id){
+  const ph=photos.find(p=>p.id===id); if(!ph) return; cur=id;
+  const idx=photos.indexOf(ph)+1;
+  $('pTitle').textContent='Foto '+idx;
+  const boxes = ph.status==='done' ? ph.items.filter(it=>Array.isArray(it.box_2d)&&it.box_2d.length===4).map(it=>{
+    const [y0,x0,y1,x1]=it.box_2d.map(Number), s=isSogName(it.brand||'',it.product||'')||it.sogrape===true;
+    const p=toNum(it.price), lbl=(it.brand||'?')+(it.product?' '+it.product:'')+' · '+(p!=null?eur(p):'s/ preço')+((+it.facings||1)>1?' · '+it.facings+'x':'');
+    return `<div class="box ${s?'s':''} ${y0<60?'low':''}" style="left:${x0/10}%;top:${y0/10}%;width:${(x1-x0)/10}%;height:${(y1-y0)/10}%"><b>${esc(lbl)}</b></div>`}).join('') : '';
+  $('pv').innerHTML=`<img src="${ph.url}" alt="Foto ${idx} da prateleira">`+boxes;
+  $('pInfo').textContent = ph.status==='done' ? `${ph.items.length} referências lidas nesta foto.` : ph.status==='error' ? ph.err : 'A analisar…';
+  $('photo').hidden=false;$('hud').hidden=true;
 }
-requestAnimationFrame(loop);
+$('strip').addEventListener('click',e=>{const b=e.target.closest('.th');if(b) openPhoto(+b.dataset.id)});
+$('bBack').onclick=()=>{cur=null;$('photo').hidden=true;$('hud').hidden=false};
+$('bRedo').onclick=()=>{const ph=photos.find(p=>p.id===cur);if(ph&&ph.status!=='busy'){ph.status='queued';openPhoto(cur);updateHud();pump()}};
+$('bDelPh').onclick=()=>{photos=photos.filter(p=>p.id!==cur);cur=null;$('photo').hidden=true;$('hud').hidden=false;updateHud()};
 
 /* ---------- relatório ---------- */
 function renderReport(){
-  const s=stats(), d=new Date();
-  $('rMeta').textContent=(store.get('store','')||'Loja sem nome')+' · '+d.toLocaleDateString('pt-PT')+' '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+' · '+nCalls+' análises';
+  const s=stats(), d=new Date(), pend=photos.length-s.nDone;
+  $('rMeta').textContent=(store.get('store','')||'Loja sem nome')+' · '+d.toLocaleDateString('pt-PT')+' · '+s.nDone+(s.nDone===1?' foto analisada':' fotos analisadas')+(pend?` · ${pend} por concluir`:'');
   const tiles=[
     ['s','Presença Sogrape (frentes)',Math.round(s.share*100)+'%'],
     ['','Frentes Sogrape / total',s.Fs+' / '+s.F],
     ['','Referências Sogrape / total',s.nS+' / '+s.all.length],
     ['s','Preço médio Sogrape',s.ps!=null?eur(s.ps):'n.d.'],
     ['','Preço médio concorrência',s.po!=null?eur(s.po):'n.d.'],
-    ['','Índice de preço Sogrape',s.idx!=null?Math.round(s.idx):'n.d.']];
+    ['','Índice de preço Sogrape',s.idx!=null?String(Math.round(s.idx)):'n.d.']];
   $('rTiles').innerHTML=tiles.map(t=>`<div class="tile ${t[0]}"><small>${esc(t[1])}</small><b>${esc(t[2])}</b></div>`).join('');
-  const by={};for(const r of s.all){const k=r.brand;by[k]=by[k]||{f:0,s:false};by[k].f+=r.facings;by[k].s=by[k].s||isS(r)}
+  const by={};for(const r of s.all){by[r.brand]=by[r.brand]||{f:0,s:false};by[r.brand].f+=r.facings;by[r.brand].s=by[r.brand].s||r.sog}
   const arr=Object.entries(by).sort((a,b)=>b[1].f-a[1].f).slice(0,12), mx=arr[0]?.[1].f||1;
-  $('rBars').innerHTML=arr.length?arr.map(([k,v])=>`<div class="bar ${v.s?'s':''}"><span>${esc(k)}</span><span class="t"><i style="width:${v.f/mx*100}%"></i></span><span>${v.f}</span></div>`).join(''):'<p class="note">Ainda sem leituras. Volta à câmara e carrega em Varrer.</p>';
-  const rows=s.all.sort((a,b)=>(isS(b)-isS(a))||b.facings-a.facings);
-  $('rRows').innerHTML=rows.map(r=>`<tr data-k="${esc(r.key)}">
+  $('rBars').innerHTML=arr.length?arr.map(([k,v])=>`<div class="bar ${v.s?'s':''}"><span>${esc(k)}</span><span class="t"><i style="width:${v.f/mx*100}%"></i></span><span>${v.f}</span></div>`).join(''):'<p class="note">Ainda sem leituras. Volta à câmara e tira fotos à prateleira.</p>';
+  $('rRows').innerHTML=s.all.map(r=>`<tr data-k="${esc(r.key)}">
     <td><b>${esc(r.brand)}</b> ${esc(r.product)}<br><small class="note">${esc(r.type)}${r.old!=null?' · antes '+esc(eur(r.old)):''}</small></td>
     <td class="n"><input inputmode="decimal" data-f="price" value="${r.price!=null?esc(r.price.toFixed(2).replace('.',',')):''}" placeholder="0,00" aria-label="Preço"></td>
     <td class="n"><input inputmode="numeric" data-f="facings" value="${r.facings}" aria-label="Frentes" style="width:3.5em"></td>
-    <td><button type="button" class="tag ${isS(r)?'s':''}" data-f="sog">${isS(r)?'Sogrape':'Outra'}</button></td>
-    <td><button type="button" class="x" data-f="del" aria-label="Remover">Remover</button></td></tr>`).join('');
+    <td><button type="button" class="tag ${r.sog?'s':''}" data-f="sog">${r.sog?'Sogrape':'Outra'}</button></td>
+    <td><button type="button" class="x" data-f="del">Remover</button></td></tr>`).join('');
 }
-$('rRows').addEventListener('change',e=>{const tr=e.target.closest('tr');const r=refs.get(tr?.dataset.k);if(!r)return;
-  if(e.target.dataset.f==='price'){r.price=toNum(e.target.value);r.prices={}}
-  if(e.target.dataset.f==='facings'){r.facings=Math.max(0,parseInt(e.target.value)||0)}
-  renderReport();updateHud()});
-$('rRows').addEventListener('click',e=>{const f=e.target.dataset.f;if(f!=='sog'&&f!=='del')return;const tr=e.target.closest('tr');const r=refs.get(tr?.dataset.k);if(!r)return;
-  if(f==='sog') r.override=!isS(r); else refs.delete(r.key);
-  renderReport();updateHud()});
+const edit=(k,o)=>{edits[k]=Object.assign(edits[k]||{},o);renderReport();updateHud()};
+$('rRows').addEventListener('change',e=>{const k=e.target.closest('tr')?.dataset.k;if(!k)return;
+  if(e.target.dataset.f==='price') edit(k,{price:toNum(e.target.value)});
+  if(e.target.dataset.f==='facings') edit(k,{facings:Math.max(0,parseInt(e.target.value)||0)})});
+$('rRows').addEventListener('click',e=>{const f=e.target.dataset.f;const k=e.target.closest('tr')?.dataset.k;if(!k)return;
+  if(f==='sog') edit(k,{sog:!e.target.classList.contains('s')});
+  if(f==='del') edit(k,{del:true})});
 function reportText(){
   const s=stats(), d=new Date();
-  const L=[`Auditoria de prateleira · ${store.get('store','')||'Loja sem nome'} · ${d.toLocaleDateString('pt-PT')}`,
+  const L=[`Auditoria de prateleira · ${store.get('store','')||'Loja sem nome'} · ${d.toLocaleDateString('pt-PT')} · ${s.nDone} fotos`,
     `Presença Sogrape: ${Math.round(s.share*100)}% das frentes (${s.Fs} de ${s.F})`,
     `Referências Sogrape: ${s.nS} de ${s.all.length}`,
-    `Preço médio: Sogrape ${s.ps!=null?eur(s.ps):'n.d.'} · concorrência ${s.po!=null?eur(s.po):'n.d.'}${s.idx!=null?' (índice '+Math.round(s.idx)+')':''}`,
-    s.noPrice?`Referências sem preço lido: ${s.noPrice}`:'', '', 'Detalhe:'];
-  for(const r of s.all.sort((a,b)=>(isS(b)-isS(a))||b.facings-a.facings)) L.push(`${isS(r)?'[Sogrape] ':''}${r.brand} ${r.product}`.trim()+` · ${eur(r.price)} · ${r.facings} ${r.facings===1?'frente':'frentes'}`);
-  return L.filter((l,i)=>l!==''||i===5).join('\n');
+    `Preço médio: Sogrape ${s.ps!=null?eur(s.ps):'n.d.'} · concorrência ${s.po!=null?eur(s.po):'n.d.'}${s.idx!=null?' (índice '+Math.round(s.idx)+')':''}`];
+  if(s.noPrice) L.push(`Referências sem preço lido: ${s.noPrice}`);
+  L.push('','Detalhe:');
+  for(const r of s.all) L.push(`${r.sog?'[Sogrape] ':''}${r.brand} ${r.product}`.trim()+` · ${eur(r.price)} · ${r.facings} ${r.facings===1?'frente':'frentes'}`);
+  return L.join('\n');
 }
 $('bRep').onclick=()=>{renderReport();$('report').hidden=false;$('hud').hidden=true};
 $('bClose').onclick=()=>{$('report').hidden=true;$('hud').hidden=false};
@@ -350,7 +369,7 @@ $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(reportText(
 $('bShare').onclick=async()=>{const t=reportText();if(navigator.share){try{await navigator.share({title:'Auditoria de prateleira',text:t})}catch(e){}}else{try{await navigator.clipboard.writeText(t);$('rMsg').textContent='Partilha indisponível; relatório copiado.'}catch(e){}}};
 let armed=false;
 $('bClear').onclick=()=>{if(!armed){armed=true;$('bClear').textContent='Confirmar: apagar tudo';setTimeout(()=>{armed=false;$('bClear').textContent='Nova auditoria'},3000);return}
-  refs.clear();lastBoxes=[];nCalls=0;$('stN').textContent='0 análises';armed=false;$('bClear').textContent='Nova auditoria';renderReport();updateHud()};
+  photos=photos.filter(p=>p.status==='busy');edits={};armed=false;$('bClear').textContent='Nova auditoria';renderReport();updateHud()};
 }
 </script>
 </body>
