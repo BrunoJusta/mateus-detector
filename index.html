@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Detetor Mateus Rosé</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de campo, calma e precisa, como um visor de câmara profissional
+   IDEA: o rótulo oval da Mateus como mira; o ecrã é o visor
+   PICTURE: a imagem da câmara em ecrã inteiro com caixas desenhadas por cima
+   COLOUR and TYPE: preto de visor, rosé #f26b6b como acento, branco do rótulo; Jost
+   LAYOUT: visor a toda a altura, barra de estado em cima, cartão do produto em baixo */
+:root{color-scheme:dark;--bg:#0b0a0a;--ink:#f6f1ef;--mut:#b9aeab;--rose:#f26b6b;--rose2:#ffb3a8;--card:rgba(20,16,16,.82);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;background:#000}
+#vid,#pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.top{position:absolute;left:0;right:0;top:0;padding:max(env(safe-area-inset-top),12px) 14px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000b,#0000)}
+.top h1{font-size:17px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;background:#ffffff1c;color:var(--mut);white-space:nowrap}
+.pill.on{background:#2fbf7133;color:#8ff0b8}
+.pill.off{background:#f26b6b26;color:var(--rose2)}
+.bot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px max(env(safe-area-inset-bottom),12px);display:grid;gap:10px}
+.card{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:12px;max-width:640px;width:100%;margin:0 auto}
+.prod{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.prod img{width:44px;height:64px;object-fit:contain}
+.prod b{display:block;font-size:17px;font-weight:600;line-height:1.2}
+.prod small{color:var(--mut);font-size:13px}
+.pct{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut);transition:color .2s}
+.hit .pct{color:var(--rose)}
+.meter{height:6px;border-radius:9px;background:#ffffff1a;margin-top:10px;overflow:hidden;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--rose2),var(--rose));border-radius:9px;transition:width .15s}
+.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff8}
+.objs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;min-height:0}
+.objs span{font-size:13px;padding:3px 9px;border-radius:99px;background:#ffffff14}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:640px;margin:0 auto;width:100%}
+button,label.btn{font:500 15px Jost,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:#1d1818e6;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:focus-visible,label.btn:focus-within,input:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+button.pri{background:var(--rose);border-color:var(--rose);color:#1a0b0b}
+label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.sheet{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 35%,#3a1a1a,#0b0a0a 70%)}
+.sheet .inner{max-width:420px;text-align:center;display:grid;gap:14px;justify-items:center}
+.sheet img{width:110px;height:auto;position:static;filter:drop-shadow(0 20px 30px #f26b6b55)}
+.sheet h2{font-size:32px;line-height:1.05;margin:0;font-weight:600;text-wrap:balance}
+.sheet p{margin:0;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);text-align:center}
+.set{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--mut);margin-top:10px}
+input[type=range]{accent-color:var(--rose);width:100%;height:28px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="vid" playsinline muted autoplay></video>
+  <img id="pic" alt="" hidden>
+  <canvas id="ov"></canvas>
+
+  <div class="top">
+    <h1>Detetor Mateus Rosé</h1>
+    <span class="pill" id="stModel">A carregar modelo…</span>
+    <span class="pill" id="stFps">0 fps</span>
+  </div>
+
+  <div class="bot" id="hud" hidden>
+    <div class="card" id="pcard">
+      <div class="prod">
+        <img id="thumb" alt="Garrafa Mateus Rosé de referência">
+        <div><b id="pTitle">À procura da Mateus Rosé</b><small id="pSub">Aponta a câmara para a garrafa</small></div>
+        <div class="pct" id="pPct">0%</div>
+      </div>
+      <div class="meter"><i id="pBar"></i><u id="pThr"></u></div>
+      <div class="objs" id="objs"></div>
+      <div class="set"><span>Sensibilidade</span><input type="range" id="thr" min="35" max="85" value="58" aria-label="Limiar de deteção"><span id="thrV">58%</span></div>
+    </div>
+    <div class="row">
+      <button id="bFlip" type="button">Trocar câmara</button>
+      <button id="bCal" type="button">Calibrar cor</button>
+      <button id="bPause" type="button">Pausar</button>
+      <label class="btn">Foto<input type="file" accept="image/*" capture="environment" id="fPhoto"></label>
+      <label class="btn">Vídeo<input type="file" accept="video/*" id="fVideo"></label>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="inner">
+      <img id="hero" alt="Garrafa Mateus Rosé">
+      <h2>Aponta a câmara e encontra a Mateus</h2>
+      <p>Deteção de objetos em tempo real, com reconhecimento dedicado da garrafa Mateus The Original Rosé. Tudo corre no teu telemóvel, nenhuma imagem sai do aparelho.</p>
+      <button class="pri" id="bStart" type="button">Abrir câmara</button>
+      <div class="row">
+        <label class="btn">Tirar foto<input type="file" accept="image/*" capture="environment" id="fPhoto2"></label>
+        <label class="btn">Usar vídeo<input type="file" accept="video/*" id="fVideo2"></label>
+      </div>
+      <p class="note" id="camNote"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const REF = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAEAAHoDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD7LooooAKKKKACkc7UY+gzS1HdHFtKR/cP8qAMK4fUZLSS4TUZIiDwFRcVwmsa94lt75YYtblCk/8APJf8K7iWBf7JZ98gJJ6NxXmPiC1X+0lO+Tr/AHq5pyaOqkk27nW6TrGssFabU5ZD3yq/4V6DbOZLaORurICfyryrSEwo+dzj3r03RWLaXbknJ24rSm29zOqkti5RRRWpiFFFFABRRRQAUUUUAFFFFABUd0C1tIB1KmpKZPxBIf8AZP8AKgDDkZf7JZM8gntxXnev20hvUk+ULnua7+bjSiPUmuE8Rk+bGPQ1y1HodlKOrLOlYwBkZr0vRkZNMgVhg7c15jpRww+teo6ac6fAf+mY/lWlLczrqxYooorY5wooooAKKKKACiiigAooooAKjuuLaU/7B/lUlRXpxaS/7hoY1uYM4/4lg+prgPEhH2hBn+KvQLnjS1/GvPPEn/Hyv1rkq7I7aO5c03+E16do5zpluf8AYFeYaZ9xa9M0E50i3/3cfrWlLdmdfYvUUUVucoUUUUAFFFFABRRRQAUUUUAFQagcWcv+7U9V9SOLGX6UMa3MS740tK898Rf8fA+teh3vGlx/SvPfEH/HwPrXJV6HbQ3LOmnEYJ7DNek+GSTosGeuDn868ysT+7Vf7xx+HevSfCjh9GjI/vGrpbkYjY1qKKK6DkCiiigAooooAKKKKACiiigAqprLBNOlY9OP5irdUdeKjTJN6llyMgAnv7UnsVHdGRqMqDSoiTxjrXnXieYCRAnzM7bVx616Hq6w/wBlRAnaNvcf415pr09hHcpF9rxzwoOP5CuWq0d1CL7FuyRgqxGdiQmAzYH5/lXpvgwKNGCqSQHPJ/CvNNKa2zvXDHHXBJr0nwZIH0xsBuH7jHaqpNcxGIi1HVG5RRRXScQUUUUAFFFFABRRRQAUUUUAFUNfkEemuxK9RjccDP1q/WB45vZLLTLcxFd0tykZDDIIIJP8qipLli2aUYOc1FFXXTNJo5RFkjZozteNgSOM8fyry3xLDqK6wjrNetFNbshVdu2Fwowx565BxgdScnGK9A1/VwkSwNDE6gdxXFX8WnXUwkeytgw6Hywf6V51atC+rPfwmBruN1HQsaMJUkDStI2IwhLEAEj+Lr3z+lej+B5fMsZR8nDDhWz2rzvT3tkdUWJAPZRXc+BLkvd39rkbIljZQB65/wAK0w1WLlZMwzDCVKdNykjrKKKK9A8MKKKKACiiigAooooAKKKKACuG+KVx/pmh2YI+a4eZh7KAB+r13NeTeNNRTUPiDJFGwaOwRbfI/v4Lv/6Eg/CubFy5ab8z0spo+1xK7K7KniG88y5IFYTz80a9cbbhsGsGS6O/71fO1al5M/SMHhUqasdJaT/vlx612XgS9EXjMwMeLu0Kj/eUgj9N1eaafckzLzW7daodIv7DWhnbaOssmO6A4f8A8dZq3wlXlkmefm+D9pSlFb2Z7vRTYnSWNZI2DI4DKw6EHoadX0h+ahRRRQAUUUUAFFFFABRRRQBk+MNctvDfhq+1q65jtYi4Xu7dFUe5JArxTwnFdfZpL6/YtdTFppm9ZJDub+grV+KviBPEvidNAtH36VpMglvHH3ZZx91PfH86rTS/ZNMw5AZxuavHxlZSlZbI+0yPAulS52tZfl/X5nN69eDz3x61hPc5fpkVLqt2jSMcjrWLPcqOh5rx5as/QaFG0UjfsLr94D711E22+0gqwyACrD/ZIwf51wGnXHzdetdZoN6BmJz8rDFVTdmcuNw91fseqfAnxA+peFn0S9kJ1DRX+yyZ6vGP9W3/AHzx+Feh1842OrT+FPFEHie2VnhAEGoxL/HF2b6jr+FfQ2nXltqNhBfWcyzW86CSN1OQynoa+jwdZVIW6o/K85wTwuIbS0ZYooorrPICiiigAooooAK87+NXjo+GtKTSNJYSa/qI8u2ReTCp4Mh9Mdvf6V03j3xPZeEvDdxq94dzKNsEQPMsh6KP89K8E0LT7/VtVufEOtuZNRvDvlY9IU7Ivpx+QrjxeI9muVbns5Rl31mpzz+FFzwxpn2OyjjYlkQ75ZD1ml7n6CovFOogoYw1X9X1GC2hKK+1QMAKtcDrGpRPI3yyNn1YCvBqS6H6VgcM5yUraLYo3txuc81kzzYfrU89xHnIiUfViayLibdIeBWVj6alTNvTpuhB4roLG5IIIPSuQ025jQYaFG/Eit2yu4D0gZf92T/EUrGFen5HZ2lwtzEVZQ+V2uh/jX0rd+EHjA+FNfHhHV5j/ZF6+7TrhzxE5P8AqyewJ/I/WuHsrqNHV0eRT7gH+Va9/Y2uuaY8Ug99wHKN2Yf1rqw1d05XPls4yyGJpOLR9O0V5l8EfGNxqFq/hbXpP+Jvp64jkY/8fMI6N7kDr/8Arr02vo6c1UjzI/LK9CVCo4S3QUUUVZiFNldIo2kkYKiAszE8ADvTq8m/aF8Xzafp9r4S0eQnVtXbZheTHH3P+fb1qKk1CLkzahRdaagjkPEmqz/EPx6zwknSNMYx26n7rOOrn/PoO1amrzQ6faeREcYHJPUn1q1oGj2/hXw3FagDztg8xu5Ncb4lvmld+a8DEVHu92foeUYVStGK91GFr1+0jsd3Ga5i4kySTVvUpizkZrNdq4T7qhTUY6EUrZU+tUHPzGrsxAQk9AKzHuLfvPED7uKpJnWpKO7LVrJtfHY1qWk21hWLCyswKMG9wc1oQv0qQnFNHSWcoyM9DXQ6NdtBMGB47iuPs5PkHtW5p0hJHNB5lemmmmdRrMd1avaeI9GYre2TiRNvcd0Psa958D+I7PxT4btdXs2GJVxIndHHUV4Xol1tXypBuicYYGr/AMO9YPgj4gjS7iTGja437ok/LHN/TP8AjXq4HEcrs9j874hy269pHdH0BRRRXtnxBX1K8g0/T7i+uXCQ28TSyMT0UDJr5y+E8V3438b6z8S9XVvIaUwaYjdFQdx+n+RXe/tO6vcQeC7Xw3YORe69dLagDr5ecv8A0H41a0LTrbQvDNppNogSK2hCDHc9z+JrixLu7dj1suhZXW7MPxbdF2YZ4HSvONZYsxCjJrtvEjkuw9a2fAfg2NturalHuc8xIw+77/X+VeN7KdepyxPvaeOo5ZhVUqfJdzzXRPh7rmtuJXiNrC3QsPmI+nb8a7fS/g9pkSBr65d27heT+Z4/SvVYoUjQKihVHYCmzDtXrUsBSprXVnymN4px2Kdoy5I9l/meZX/wm8D3CBL3S5LtR2kncD8lIFZU/wAHfhgv/MlaWT6sGJ/PdXaan4q0OBbgS3qLNDIyNCWHmMVbaSBnkZ/SmXN/ZC/jsTdRfaZYzKke7lkBALD25roUVHRHjOpKo7zd35nK6b8NPBNgT/Z+hR2me0UjgfkSRVqb4e+HLmMqbTBPRgdrD8Rj9c1KfGGhRhw14vnLIU8nI3n59uRzjHfr0rqYfSs50IT+JHTQx+Iw+tKbXzPKde+Gd5Yo8+kTG6jHPlPgOPoeh/SuYtlkgmMcqMjocMrDBBr6IjAIwa5bx34Sh1W2a9s4wl7GMgjjePQ/0NcGKy/lXNTPrMp4qlUkqWL69f8AM4TSpM45q74w0ltc8LTW8BK3tv8Av7Vx1DrzxWXpavGxWQEMDgjuK6iykIVWHUV51J2Z7eYUlNWPSPgr4qPi3wFZX05H263zbXi9xInH6jBrta8G+El7/wAI58Xr3RAdlhr9v9ohXsJk5OPqN36V7zX02Hnz00z8rx1H2NeUTw34nTDVfj7o2nn5otI003BXsHkYgH8sV1ly/wDox+lcHLL9q/aI8XSNybeC1hX2Hlg1292cWx+lcNd3bPXy6Gi+Rz9hZf2l4jggK7kDb2HqB2/PFeohFjVY0GFUYFcH4B2t4ln3dRHx+dd+4+atMvglBy7k8Q1ZOvGn0SX4le8eeO1Z7aATygjbGX255GeT6DJ/CqXnXzTYlsljiBkG4TAnAYBDj/aGT14xivP9V+J2oWKX1idNifVY9WMNuuD5bWQm2NOeeq4Kkf3ivrW/8WvFknhLQ4p7OO0mv7icpBFczCNGVFMkhzkc7FIH+0VHeu5o8OJ5B8TfBfiy/wDEmr3OnaLPNbTSTGMrIo37mQggFvRW/P3Nc9p/gz4jvHBc3tpdwXaRoMG5iyCqnjcOgyqD7px717f4317Ux4BfxT4Vn0yWKOya/wD9MidxLCI94C7GGGPqc1jazrGv6P8ADbUte1BtMudSt7N7qIW8LrDjaCoKlixPXODzU8zNVFHkfhX4e+M7e60ya70YR+S8ZmVp1JyGQseDg/dbtX0BdSasJmFjbWckeG2tNMyknb8vQHjdwfbmsDwHe61qOnvfatdW8ySHECppc1k6Yzu3LKxY54xwPxqr4d8UanfWXgm4lFuDrRmF2EQgfJE7Dbzxyo9aTbbKsktDvbE3BRvtKxq3mNtEZJG3Py5z3x1q9Hg8Hoa8w8R674k0vxbcXly+pxeHrWaBRJYQW00IRgofzwzearbm/hHAwea9Oj4P41fQi55d46sF0/xM7INqXA8zj17/AOP40yyk/djmtf4slRfWJ43bWz+lc7ZSfLXzFZKFWSR+oZfOVfA05y3sQ+Iroadq3hzxApw2n6nFvP8A0zYgMPyr6Xr5Z+IBD+DtQ5+aMLIPqGFfTeizG40aynPWW3jc/ioNevl0rwaPi+JKHs66kup4ArG2/aU8aW78edBaTL7jy8V3N8/+it9K4v4nwto37TOk35GIdb0nySexkjY8fliuv1FsW7VniNJM1ytc0UZHhbUVsvF0PmNhJgYyffqP5V6qxB5HccV8/wCuyvDMJY2KujblYdiK9U+H3im21/SUBdVuohslTPIP+elTl1dJumzq4ly2bhDFQWlrP9DRu/Dmi3FpNay2KFJnZ3OTvy0glbDdQC4Bx04qp4gj8MSayt5rEtg13Z2pAS6kUrFHI65ba3AyyqN3tit9zWdq+l6ZqUEsWoWEF0kyLHIsq7g6q25QfUBiTXrM+Ricu9j4Xt/Ceo6DDdQLo8ccsV0gueIFlyzIWz8gw/A7AjHaqGqHw7qukz+Hpr62mtprZIJIkuBuMUi4TkHI3Doe9bWraZoFjpWpvc2ttBZTr518WyFYKoG5vTAUcj0Fcuf+ESt7tpLZdIjkVbZdwU52/KIAfX7y49Mj1rJm0SHw+3hbQLeW/g8QzyW8yKTLe6pJcIFDbQV3sQPm4yOvFWfDmieDNP8AEMl1paxDUBLJCsYuXdYHZRJIqRklYyVIY7QMg0/SdK8MXunGKy02xlsleSHZ5IKZWQ7hg9t4P41tWul6ZHP56adaLMZfOMghUN5mCN+cZ3YJGfei42hLjwp4avdZTWLvRLOa/VlbzmTliv3Sw6MR2JBxXRxnnJqrD71jeOPEtt4e0aSVmVriQbYY88s3+HrRUqxpw5maYbDVMTVVKmrtnGfErUkvPE3kxtlbdAp/3jyf6VmWj/IK5y1uZbmRriZy8kjFnY9ya3bFgVxXzE5ucnJ9T9apYVYWhGivsqxn+PZgvhXUB3aMIPqWFfUugRmHQtPhbrHaxqfwUCvlnxHaSaleaLokQy+papDFj/ZDAmvrJQFUKowAMCvZyuPuyZ8FxbNOtCK6I8d/am0uVfDmj+MLRC1x4f1BJXIHPkuQrfhnbQt5FfaRFeQsGjmjDqR6EZr1XxDpVprmhX2j3yB7a8geGQY7MMZ+o6188fDie50qW98B6y+3UdIkaNN3/LWPPysPbBB/GrxsGnzLqcmSVldwfQq+JGI3Vx1nrl/oWrC+0+YpIp+ZT91x6Gu48XWzpvIHFeaauCJTmvE1Uj9UwMKdalyyV0z3jwX8VdJ1eJIL9vs11jDK3X8P734c+1d5bXtreReZa3Ecy+qNmvjSU4bINaFj4j1qwZTbahMNvTLHI/HrXpUcfJK01c+bzHgaNSTng5W8n+jPqPU3virxT6fBdQv5u4LIMbAPkUqw5LdD2FYk8cQUOfD6qz+QrgLGSPr7R8f0rwe5+JHj0RgWPiFoWH/PaBJl/wDHhn9aoS/En4rvwPEWi4/vf2UM/wA8V1rF0nu7Hzs+Es1puypX9Gv8z6FtWvFGy302G1BMpO5xgNn5Wwo5Dck9x71rCWOIBpnVM+p/lXzJb+OPHzvu1HxQ84z9y3tkgX/x0Z/Wku/E+uXeRJqEyhuDsYgn6nr+tY1MfCPw6ndhOC8dVf760F63f4HvPiz4gaToUbQxSC6vccQoeQf9o/w/z9q8d1vWr/XdSa+v5dznhVH3UHoBXO25JOScmtG3ycV5levOq/ePtctyLDZZH92ry6t/1obumn5ABXQ2Gdgrn9LQgDIxW1Pdw6bp0l9cMAkY4H95uwrnSux4qagm3sdJ8KtOOu/GCCcrutdAtWlY9vOk+VR9cZP4V9EV558BPDM2g+DPt2oR7dT1iT7Zcg9UB+4n4L+pNeh19RhKXs6SR+OZri/rWKlU6dArxf8AaK8J3Uctp8QdCQi/07CXioP9ZDnhj646H2PtXtFMnijnheGZFkjkUq6sMhgeoNa1aaqRcWcmHrSoVFNHzzDqFr4i0JL2DGWXDr3Vu4rzjxPZGKRjjoa7nxx4bvPhv4saazR5NBv2JiHZD3Q+47HuKo67awahaC5tyHRxnNfOYik4Ssz9XyHHxqQUovQ8qmHJqBq1tVs2glIIqpb6de3J/dQNt/vNwv51jc+0jUile5RNJW0NAuAuZZo19QoJ/wAKrHTDyBMc/wC5/wDXpOYe3i9jPxSr1rRi0mWRsCdR9U/+vU48O6njdEkU49EfB/I4qeZEvEQW7Klr1FbFivIOKzooXhlMUyPFIOqOpU/ka0rdwuAKGZVJKSujUjuVhxnrXWfC7w8/jvxlB9pjLaLpDCa4z92WTqqe/IyfYe9cTpmm6j4g1q30fSYjLd3LbU9EHdiewA5r6z+H/hWw8HeGLbRbEbtg3TzEfNNIfvOf88DAr0MvwzqS53sj4Li3NYUKf1em/ee/kjoAABgUUUV9AfmQUUUUAZ3iPRdP8QaPPpWpwiW3mXB9VPZgexFfPHiTw/qPgrU2sLxvMtZT/o8x4SZfTJ4DD0r6Yqpq+mWGrWEljqVrFdW8g+ZJBkfUeh9xXNiMNGstdz0stzOrgJ80NV2PmY6LaTp9smCP3VSQQPr71j6rd2NqSHnQY969n1f4M6d5EqaHqMlqrknyrgF1B9mUq357q8p1n9njxY5k3ywXp5KyW2olCee6SJgH/gVeVUy2ottT7PCcW4eT/epp/gchda5ZITskQ1kPrMO8kFcZrS1T4CePIsiHR9ZzzjFzC4/RjWSfgR8SWPGj6yAfWVP8a53gZrv9zPchxJhbe7b/AMDj/mXrPV7bPzSqPrW5Ya3pw4Nwin/erB0v9nr4iSzL52j6jt9ZL5EH/oVegaB+zvq62Lpd6LYLckYWa41WX5ffCbvyzVRy+cn1+45sTxPhYRbdr9lK/wCSM261PQtQgFlfNDOG+4c4dT6qRyD9KxNG0HV7/UxY6AF1xJH2RlRseM9fnJ+U4Hf2r2zwH8Er3RdFXTtR8QW5GSXktrNTPg9QJX6D2Kn616d4S8KaH4XtGt9HsxEXO6WZzuklb1Zjz+HQdhXdSyxL4nc+WxHFtZt/V48vz/Sxh/CbwBa+DNMMsxS41e5UfaZwOFH9xP8AZH613FFFepCCguWOx8pWrTrTc5u7YUUUVRmf/9k=";
+const $ = id => document.getElementById(id);
+const vid = $('vid'), pic = $('pic'), ov = $('ov'), octx = ov.getContext('2d');
+$('thumb').src = REF; $('hero').src = REF;
+
+const PT = {person:'pessoa',bicycle:'bicicleta',car:'carro',motorcycle:'mota',bus:'autocarro',truck:'camião',bird:'pássaro',cat:'gato',dog:'cão',backpack:'mochila',umbrella:'guarda-chuva',handbag:'mala',tie:'gravata',suitcase:'mala de viagem',bottle:'garrafa','wine glass':'copo de vinho',cup:'chávena',fork:'garfo',knife:'faca',spoon:'colher',bowl:'taça',banana:'banana',apple:'maçã',orange:'laranja',sandwich:'sandes',pizza:'piza',cake:'bolo',chair:'cadeira',couch:'sofá','potted plant':'planta','dining table':'mesa',tv:'televisão',laptop:'portátil',mouse:'rato',remote:'comando',keyboard:'teclado','cell phone':'telemóvel',microwave:'micro-ondas',oven:'forno',sink:'lava-loiça',refrigerator:'frigorífico',book:'livro',clock:'relógio',vase:'jarra',scissors:'tesoura','teddy bear':'peluche',toothbrush:'escova de dentes',bed:'cama',toilet:'sanita'};
+
+/* ---------- análise de cor e forma ---------- */
+const PW = 160; const pc = document.createElement('canvas'); const pctx = pc.getContext('2d',{willReadFrequently:true});
+let refHue = 5, hueTol = 24, refFeat = null;
+const hd = (a,b) => {const d=Math.abs(a-b)%360; return d>180?360-d:d};
+function hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+  if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return [h,mx?d/mx:0,mx]}
+
+function analyse(src, sw, sh){
+  const W = PW, H = Math.max(1, Math.round(PW*sh/sw));
+  pc.width = W; pc.height = H; pctx.drawImage(src,0,0,W,H);
+  const d = pctx.getImageData(0,0,W,H).data, N = W*H;
+  const pink = new Uint8Array(N), white = new Uint8Array(N), hue = new Float32Array(N), sat = new Float32Array(N);
+  for(let i=0;i<N;i++){const [h,s,v]=hsv(d[i*4],d[i*4+1],d[i*4+2]);hue[i]=h;sat[i]=s;
+    if(s>.26&&v>.38&&hd(h,refHue)<=hueTol)pink[i]=1; else if(s<.2&&v>.7)white[i]=1}
+  const lab = new Int32Array(N), q = new Int32Array(N); let best=[], id=0;
+  for(let i=0;i<N;i++){if(!pink[i]||lab[i])continue;id++;let qh=0,qt=0;q[qt++]=i;lab[i]=id;
+    let x0=W,y0=H,x1=0,y1=0,a=0;
+    while(qh<qt){const p=q[qh++],x=p%W,y=(p/W)|0;a++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      const nb=[x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1];
+      for(const n of nb)if(n>=0&&pink[n]&&!lab[n]){lab[n]=id;q[qt++]=n}}
+    if(a>N*.006)best.push({x0,y0,x1,y1,a,id})}
+  return best.map(c=>{
+    const bw=c.x1-c.x0+1,bh=c.y1-c.y0+1;
+    let wc=0,wt=0;const hist=new Float32Array(24);
+    for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++){const p=y*W+x;
+      if(lab[p]===c.id){const off=((hue[p]-refHue+540)%360)-180;const hb=Math.min(7,Math.max(0,Math.floor((off+40)/10)));const sb=Math.min(2,Math.floor(sat[p]*3));hist[hb*3+sb]++}
+      if(x>c.x0+bw*.2&&x<c.x1-bw*.2&&y>c.y0+bh*.25&&y<c.y1-bh*.15){wt++;if(white[p])wc++}}
+    for(let k=0;k<24;k++)hist[k]/=c.a;
+    return {x:c.x0/W,y:c.y0/H,w:bw/W,h:bh/H,aspect:(bh/H*sh)/(bw/W*sw),fill:c.a/(bw*bh),white:wt?wc/wt:0,hist,area:c.a/N}});
+}
+function similarity(f){
+  if(!refFeat)return 0;
+  let inter=0;for(let k=0;k<24;k++)inter+=Math.min(f.hist[k],refFeat.hist[k]);
+  const shape=Math.exp(-Math.abs(Math.log(f.aspect/refFeat.aspect))*2.2);
+  const fill=1-Math.min(1,Math.abs(f.fill-refFeat.fill)/.35);
+  const lbl=f.white<.04?0:Math.max(0,1-Math.abs(f.white-refFeat.white)/Math.max(.25,refFeat.white));
+  return .32*inter+.30*lbl+.22*shape+.16*fill;
+}
+const refImg = new Image();
+refImg.onload = () => {const fs=analyse(refImg,refImg.naturalWidth,refImg.naturalHeight);fs.sort((a,b)=>b.area-a.area);refFeat=fs[0]||null};
+refImg.src = REF;
+
+/* ---------- modelo geral (COCO-SSD) ---------- */
+let model = null;
+function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+(async()=>{
+  try{
+    await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+    model = await Promise.race([cocoSsd.load({base:'lite_mobilenet_v2'}),new Promise((_,ko)=>setTimeout(()=>ko(new Error('t')),20000))]);
+    $('stModel').textContent='80 objetos ativos';$('stModel').className='pill on';
+  }catch(e){
+    $('stModel').textContent='Só Mateus (modelo geral bloqueado)';$('stModel').className='pill off';
+  }
+})();
+
+/* ---------- fontes de imagem ---------- */
+let stream=null, facing='environment', paused=false, srcEl=vid;
+async function startCam(){
+  try{
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.srcObject=stream;vid.loop=false;await vid.play();showVideo();
+  }catch(e){
+    $('camNote').textContent='A câmara em direto não está disponível aqui (este visor bloqueia o acesso à câmara). Usa "Tirar foto" ou "Usar vídeo", ou abre a app num endereço próprio em HTTPS.';
+    $('sheet').hidden=false;
+  }
+}
+function showVideo(){srcEl=vid;vid.hidden=false;pic.hidden=true;$('sheet').hidden=true;$('hud').hidden=false;$('bFlip').hidden=!stream}
+function usePhoto(file){if(!file)return;stopStream();pic.onload=()=>{srcEl=pic;pic.hidden=false;vid.hidden=true;$('sheet').hidden=true;$('hud').hidden=false;$('bFlip').hidden=true};pic.src=URL.createObjectURL(file)}
+function useVideo(file){if(!file)return;stopStream();vid.srcObject=null;vid.src=URL.createObjectURL(file);vid.loop=true;vid.play().catch(()=>{});showVideo()}
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+$('bStart').onclick=startCam;
+$('bFlip').onclick=()=>{facing=facing==='environment'?'user':'environment';startCam()};
+$('bPause').onclick=()=>{paused=!paused;$('bPause').textContent=paused?'Retomar':'Pausar';if(srcEl===vid)paused?vid.pause():vid.play().catch(()=>{})};
+$('fPhoto').onchange=e=>usePhoto(e.target.files[0]);$('fPhoto2').onchange=e=>usePhoto(e.target.files[0]);
+$('fVideo').onchange=e=>useVideo(e.target.files[0]);$('fVideo2').onchange=e=>useVideo(e.target.files[0]);
+const thr=$('thr');const setThr=()=>{$('thrV').textContent=thr.value+'%';$('pThr').style.left=thr.value+'%'};thr.oninput=setThr;setThr();
+$('bCal').onclick=()=>{
+  const sw=srcEl.videoWidth||srcEl.naturalWidth,sh=srcEl.videoHeight||srcEl.naturalHeight;if(!sw)return;
+  pc.width=60;pc.height=60;pctx.drawImage(srcEl,sw*.4,sh*.35,sw*.2,sh*.3,0,0,60,60);
+  const d=pctx.getImageData(0,0,60,60).data;let sx=0,sy=0,n=0;
+  for(let i=0;i<d.length;i+=4){const [h,s,v]=hsv(d[i],d[i+1],d[i+2]);if(s>.25&&v>.3){sx+=Math.cos(h*Math.PI/180);sy+=Math.sin(h*Math.PI/180);n++}}
+  if(n<40){$('pSub').textContent='Centra a garrafa no ecrã e tenta outra vez';return}
+  refHue=(Math.atan2(sy,sx)*180/Math.PI+360)%360;$('pSub').textContent='Cor calibrada para esta luz';
+};
+
+/* ---------- ciclo de deteção ---------- */
+let ema=0, objs=[], busy=false, frames=0, t0=performance.now(), lastBox=null;
+function mapBox(b,sw,sh){const cw=ov.clientWidth,ch=ov.clientHeight,s=Math.max(cw/sw,ch/sh),ox=(cw-sw*s)/2,oy=(ch-sh*s)/2;return [ox+b[0]*s,oy+b[1]*s,b[2]*s,b[3]*s]}
+function iou(a,b){const x=Math.max(a[0],b[0]),y=Math.max(a[1],b[1]),x2=Math.min(a[0]+a[2],b[0]+b[2]),y2=Math.min(a[1]+a[3],b[1]+b[3]);const i=Math.max(0,x2-x)*Math.max(0,y2-y);return i/(a[2]*a[3]+b[2]*b[3]-i||1)}
+function rr(x,y,w,h,r){octx.beginPath();octx.roundRect?octx.roundRect(x,y,w,h,r):octx.rect(x,y,w,h)}
+function tag(x,y,txt,bg,fg){octx.font='600 14px Jost,system-ui';const w=octx.measureText(txt).width+16;const ty=y>26?y-26:y+4;rr(x,ty,w,22,11);octx.fillStyle=bg;octx.fill();octx.fillStyle=fg;octx.fillText(txt,x+8,ty+16)}
+
+function loop(){
+  requestAnimationFrame(loop);
+  const sw=srcEl.videoWidth||srcEl.naturalWidth, sh=srcEl.videoHeight||srcEl.naturalHeight;
+  const dpr=devicePixelRatio||1;if(ov.width!==ov.clientWidth*dpr||ov.height!==ov.clientHeight*dpr){ov.width=ov.clientWidth*dpr;ov.height=ov.clientHeight*dpr}
+  octx.setTransform(dpr,0,0,dpr,0,0);octx.clearRect(0,0,ov.clientWidth,ov.clientHeight);
+  if(!sw||$('hud').hidden)return;
+  if(!paused){
+    frames++;const now=performance.now();if(now-t0>1000){$('stFps').textContent=Math.round(frames*1000/(now-t0))+' fps';frames=0;t0=now}
+    if(model&&!busy){busy=true;model.detect(srcEl,20,.45).then(r=>{objs=r;busy=false}).catch(()=>busy=false)}
+    const cands=analyse(srcEl,sw,sh);let best=null,bs=0;
+    for(const c of cands){const box=[c.x*sw,c.y*sh,c.w*sw,c.h*sh];let s=similarity(c);
+      const bottle=objs.find(o=>o.class==='bottle'&&iou(o.bbox,box)>.2);if(bottle)s=Math.min(1,s*.6+.4*bottle.score+.1);
+      if(s>bs){bs=s;best=box}}
+    ema=ema*.75+bs*.25;lastBox=best;
+  }
+  const hit=ema*100>=+thr.value;
+  for(const o of objs){if(hit&&o.class==='bottle'&&lastBox&&iou(o.bbox,lastBox)>.2)continue;
+    const [x,y,w,h]=mapBox(o.bbox,sw,sh);rr(x,y,w,h,10);octx.lineWidth=2;octx.strokeStyle='#ffffffb0';octx.stroke();
+    tag(x,y,(PT[o.class]||o.class)+' '+Math.round(o.score*100)+'%','#ffffffd9','#111')}
+  if(hit&&lastBox){const [x,y,w,h]=mapBox(lastBox,sw,sh);const p=8;
+    rr(x-p,y-p,w+2*p,h+2*p,16);octx.lineWidth=4;octx.strokeStyle='#f26b6b';octx.shadowColor='#f26b6b';octx.shadowBlur=16;octx.stroke();octx.shadowBlur=0;
+    tag(x-p,y-p,'Mateus Rosé '+Math.round(ema*100)+'%','#f26b6b','#1a0b0b')}
+  $('pcard').classList.toggle('hit',hit);
+  $('pPct').textContent=Math.round(ema*100)+'%';$('pBar').style.width=Math.round(ema*100)+'%';
+  $('pTitle').textContent=hit?'Mateus Rosé detetado':'À procura da Mateus Rosé';
+  if(hit)$('pSub').textContent='Mateus The Original Rosé · Sogrape';
+  else if($('pSub').textContent.startsWith('Mateus'))$('pSub').textContent='Aponta a câmara para a garrafa';
+  const counts={};for(const o of objs){const k=PT[o.class]||o.class;counts[k]=(counts[k]||0)+1}
+  const html=Object.entries(counts).map(([k,n])=>'<span>'+k.replace(/[&<>"']/g,'')+(n>1?' ×'+n:'')+'</span>').join('');
+  if($('objs').innerHTML!==html)$('objs').innerHTML=html;
+}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
